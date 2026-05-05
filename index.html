@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sakshi — Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #0b0b10;
+      --surface: #13131c;
+      --surface2: #1a1a28;
+      --accent: #e879a0;
+      --accent2: #a78bfa;
+      --accent3: #38bdf8;
+      --gold: #fbbf24;
+      --text: #f0eeff;
+      --muted: #8b8aab;
+      --border: rgba(232, 121, 160, 0.18);
+      --glow: rgba(232, 121, 160, 0.35);
+      --glow2: rgba(167, 139, 250, 0.25);
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    * { cursor: none !important; }
+
+    /* ─── Cursor ─── */
+    #cursor-dot {
+      position: fixed; z-index: 9999; pointer-events: none;
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 12px 4px var(--glow), 0 0 30px 8px rgba(232,121,160,0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, background 0.2s;
+    }
+    #cursor-ring {
+      position: fixed; z-index: 9998; pointer-events: none;
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid rgba(232,121,160,0.55);
+      transform: translate(-50%, -50%);
+      transition: width 0.25s, height 0.25s, border-color 0.2s;
+    }
+    body.cursor-hover #cursor-dot { width: 14px; height: 14px; background: var(--accent2); box-shadow: 0 0 20px 6px var(--glow2); }
+    body.cursor-hover #cursor-ring { width: 52px; height: 52px; border-color: rgba(167,139,250,0.6); }
+
+    /* ─── Base ─── */
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Noise ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.028;
+    }
+
+    /* ─── Particle canvas ─── */
+    #particle-canvas {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0.35;
+    }
+
+    /* ─── Blobs ─── */
+    .blob { position: fixed; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+    .blob-1 { width: 500px; height: 500px; background: rgba(232,121,160,0.12); top: -150px; right: -100px; animation: float1 12s ease-in-out infinite; }
+    .blob-2 { width: 400px; height: 400px; background: rgba(167,139,250,0.1); bottom: 0; left: -100px; animation: float2 14s ease-in-out infinite; }
+    .blob-3 { width: 300px; height: 300px; background: rgba(56,189,248,0.08); top: 40%; left: 40%; animation: float3 10s ease-in-out infinite; }
+    @keyframes float1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-30px,40px)} }
+    @keyframes float2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(40px,-30px)} }
+    @keyframes float3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-20px,20px)} }
+
+    /* ─── Layout ─── */
+    .app { position: relative; z-index: 1; display: flex; min-height: 100vh; }
+
+    /* ─── Sidebar ─── */
+    .sidebar {
+      position: fixed; left: 0; top: 0; height: 100vh; width: 80px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(19,19,28,0.7); backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      z-index: 100;
+    }
+    .sidebar-logo {
+      position: absolute; top: 28px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem; color: var(--accent);
+      letter-spacing: 2px; writing-mode: vertical-rl;
+    }
+    .nav-btn {
+      position: relative; width: 48px; height: 48px; border: none;
+      background: transparent; color: var(--muted);
+      border-radius: 14px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      transition: all 0.3s; font-size: 0.55rem; letter-spacing: 0.5px;
+      text-transform: uppercase; font-family: 'DM Sans', sans-serif;
+      cursor: none !important;
+    }
+    .nav-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+    .nav-btn:hover, .nav-btn.active { color: var(--accent); background: rgba(232,121,160,0.1); }
+    .nav-btn.active { box-shadow: inset 0 0 0 1px var(--border); }
+    .nav-btn::after {
+      content: attr(data-label);
+      position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%);
+      background: var(--surface2); color: var(--text);
+      padding: 4px 10px; border-radius: 8px; font-size: 0.7rem;
+      white-space: nowrap; pointer-events: none;
+      opacity: 0; transition: opacity 0.2s;
+      border: 1px solid var(--border);
+    }
+    .nav-btn:hover::after { opacity: 1; }
+
+    /* progress dots on sidebar */
+    .nav-btn .progress-ring {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+      width: 48px; height: 48px; pointer-events: none; opacity: 0;
+      transition: opacity 0.3s;
+    }
+    .nav-btn.active .progress-ring { opacity: 1; }
+
+    /* ─── Main ─── */
+    main { margin-left: 80px; flex: 1; }
+
+    section {
+      display: none; min-height: 100vh;
+      padding: 60px 60px 80px;
+      animation: pageIn 0.55s cubic-bezier(.22,1,.36,1) both;
+    }
+    section.active { display: block; }
+    @keyframes pageIn {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ─── Headings ─── */
+    .section-label {
+      font-size: 0.72rem; letter-spacing: 4px; text-transform: uppercase;
+      color: var(--accent); font-family: 'DM Sans', sans-serif;
+      margin-bottom: 10px; display: flex; align-items: center; gap: 12px;
+    }
+    .section-label::after { content: ''; flex: 1; max-width: 60px; height: 1px; background: var(--accent); opacity: 0.4; }
+
+    h2.section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.4rem, 5vw, 3.8rem);
+      font-weight: 300; line-height: 1.1; margin-bottom: 40px;
+    }
+    h2.section-title em { font-style: italic; color: var(--accent); }
+
+    /* ────────────────────────────────────────────
+       HOME
+    ──────────────────────────────────────────── */
+    #home { display: none; align-items: center; gap: 80px; padding-top: 80px; }
+    #home.active { display: flex; }
+
+    .home-visual { position: relative; flex-shrink: 0; }
+    .profile-frame {
+      width: 280px; height: 340px; position: relative;
+    }
+    .profile-frame::before {
+      content: '';
+      position: absolute; inset: -2px; border-radius: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2), var(--accent3));
+      z-index: 0;
+    }
+    .profile-frame::after {
+      content: ''; position: absolute; inset: -12px; border-radius: 48px;
+      border: 1px solid rgba(232,121,160,0.2); z-index: 0;
+    }
+    .profile-img {
+      width: 100%; height: 100%; object-fit: cover;
+      border-radius: 38px; position: relative; z-index: 1; display: block;
+    }
+    .float-tag {
+      position: absolute; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 12px;
+      padding: 8px 14px; font-size: 0.72rem; color: var(--text);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 2;
+      animation: floatTag 4s ease-in-out infinite;
+    }
+    .float-tag-1 { top: -18px; right: -20px; animation-delay: 0s; }
+    .float-tag-2 { bottom: 30px; left: -30px; animation-delay: 2s; }
+    @keyframes floatTag { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+    .float-tag .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 6px; }
+    .dot-green { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+    .dot-pink { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+
+    .home-text { flex: 1; }
+    .greeting { font-size: 0.85rem; color: var(--accent2); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 18px; }
+    .home-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 6vw, 5rem);
+      font-weight: 300; line-height: 1; margin-bottom: 16px;
+    }
+    .home-name .highlight {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-style: italic;
+    }
+
+    /* ── Typewriter ── */
+    .typewriter-wrap { font-size: 1.05rem; color: var(--muted); font-weight: 300; margin-bottom: 36px; line-height: 1.6; }
+    #typewriter { color: var(--accent2); }
+    #typewriter::after { content: '|'; animation: blink 0.8s infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    .home-pills { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 40px; }
+    .pill {
+      padding: 7px 16px; border-radius: 30px; font-size: 0.75rem;
+      border: 1px solid var(--border); color: var(--muted);
+      background: rgba(255,255,255,0.03); transition: all 0.25s;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,121,160,0.07); }
+
+    .cta-row { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn-primary {
+      padding: 12px 28px; border-radius: 30px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; font-size: 0.85rem; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; letter-spacing: 0.5px;
+      transition: all 0.3s; box-shadow: 0 6px 24px rgba(232,121,160,0.35);
+      cursor: none !important;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(232,121,160,0.45); }
+    .btn-outline {
+      padding: 12px 28px; border-radius: 30px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--text); font-size: 0.85rem; font-family: 'DM Sans', sans-serif;
+      transition: all 0.3s; cursor: none !important;
+    }
+    .btn-outline:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    /* ── Scroll indicator ── */
+    .scroll-hint {
+      position: absolute; bottom: 36px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: var(--muted); font-size: 0.65rem; letter-spacing: 2px;
+      text-transform: uppercase; animation: fadeInUp 1s 1.5s both;
+      pointer-events: none;
+    }
+    .scroll-hint .chevrons { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .scroll-hint .chevrons span {
+      display: block; width: 12px; height: 6px;
+      border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+      transform: rotate(45deg);
+      animation: scrollChev 1.4s infinite;
+    }
+    .scroll-hint .chevrons span:nth-child(2) { animation-delay: 0.2s; }
+    .scroll-hint .chevrons span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes scrollChev { 0%,100%{opacity:0.2} 50%{opacity:1} }
+    @keyframes fadeInUp { from{opacity:0;transform:translate(-50%,10px)} to{opacity:1;transform:translate(-50%,0)} }
+
+    /* ────────────────────────────────────────────
+       ABOUT
+    ──────────────────────────────────────────── */
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .glass-card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 28px; backdrop-filter: blur(10px);
+      transition: border-color 0.3s, transform 0.3s;
+      position: relative; overflow: hidden;
+    }
+    .glass-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(232,121,160,0.4), transparent);
+    }
+    .glass-card:hover { border-color: rgba(232,121,160,0.3); transform: translateY(-3px); }
+    .glass-card.full-width { grid-column: 1/-1; }
+    .card-icon { font-size: 1.6rem; margin-bottom: 14px; }
+    .card-title { font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 400; margin-bottom: 14px; }
+
+    .skill-bar-row { margin-bottom: 12px; }
+    .skill-label { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; }
+    .skill-bar-bg { height: 4px; background: rgba(255,255,255,0.06); border-radius: 4px; overflow: hidden; }
+    .skill-bar-fill {
+      height: 100%; border-radius: 4px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      width: 0; transition: width 1.4s cubic-bezier(.22,1,.36,1);
+    }
+
+    .hobby-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hobby-chip {
+      padding: 6px 14px; border-radius: 20px; font-size: 0.75rem;
+      background: rgba(167,139,250,0.1); border: 1px solid rgba(167,139,250,0.2);
+      color: var(--accent2);
+    }
+    .strength-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .strength-list li {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.85rem; color: var(--muted);
+    }
+    .strength-list li::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--accent); flex-shrink: 0;
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    /* ── Timeline ── */
+    .timeline { position: relative; padding-left: 28px; margin-top: 8px; }
+    .timeline::before {
+      content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 1px;
+      background: linear-gradient(to bottom, var(--accent), transparent);
+    }
+    .tl-item { position: relative; margin-bottom: 22px; }
+    .tl-item::before {
+      content: ''; position: absolute; left: -24px; top: 6px;
+      width: 9px; height: 9px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 8px var(--accent);
+    }
+    .tl-year { font-size: 0.68rem; color: var(--accent); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 2px; }
+    .tl-title { font-size: 0.9rem; font-weight: 500; }
+    .tl-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ────────────────────────────────────────────
+       ACADEMIC
+    ──────────────────────────────────────────── */
+    .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 36px; }
+    .stat-card {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 20px; text-align: center;
+      transition: all 0.3s; position: relative; overflow: hidden;
+      cursor: none !important;
+    }
+    .stat-card::after {
+      content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 60px; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+    }
+    .stat-card:hover { transform: translateY(-4px); border-color: rgba(232,121,160,0.3); }
+    .stat-num {
+      font-family: 'Cormorant Garamond', serif; font-size: 2.8rem; font-weight: 300;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 2px; margin-top: 4px; }
+
+    /* count-up targets */
+    .stat-num[data-target] { -webkit-text-fill-color: transparent; }
+
+    .project-card {
+      background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+      border-radius: 24px; padding: 32px; margin-bottom: 24px;
+    }
+    .project-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .project-num {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.7rem; font-weight: 500; color: white;
+    }
+    .project-name { font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; }
+    .project-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+    .photo-item {
+      position: relative; border-radius: 16px; overflow: hidden;
+      border: 2px solid var(--border); aspect-ratio: 4/3;
+      transition: all 0.35s; background: var(--surface2);
+    }
+    .photo-item::before {
+      content: ''; position: absolute; inset: 0; z-index: 1;
+      background: linear-gradient(to top, rgba(0,0,0,0.5), transparent);
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .photo-item:hover { border-color: var(--accent); transform: scale(1.03); box-shadow: 0 12px 40px rgba(232,121,160,0.25); }
+    .photo-item:hover::before { opacity: 1; }
+    .photo-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.4s; }
+    .photo-item:hover img { transform: scale(1.05); }
+    .zoom-icon {
+      position: absolute; bottom: 10px; right: 10px; z-index: 2;
+      width: 30px; height: 30px; background: rgba(255,255,255,0.15);
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.3s;
+    }
+    .photo-item:hover .zoom-icon { opacity: 1; }
+
+    /* ────────────────────────────────────────────
+       ACHIEVEMENTS
+    ──────────────────────────────────────────── */
+    .achievement-hero {
+      background: linear-gradient(135deg, rgba(232,121,160,0.08), rgba(167,139,250,0.08));
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 36px; margin-bottom: 32px; display: flex; align-items: center; gap: 28px;
+    }
+    .trophy-badge {
+      width: 90px; height: 90px; border-radius: 22px; flex-shrink: 0;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2.4rem; box-shadow: 0 8px 32px rgba(251,191,36,0.35);
+    }
+    .achievement-rank { font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 400; margin-bottom: 4px; }
+    .rank-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.72rem;
+      background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3); color: var(--gold);
+      margin-top: 8px;
+    }
+
+    .certs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+
+    /* ────────────────────────────────────────────
+       CONTACT — new form
+    ──────────────────────────────────────────── */
+    .contact-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .contact-card {
+      background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+      border-radius: 24px; padding: 32px; margin-bottom: 20px;
+    }
+    .contact-row {
+      display: flex; align-items: center; gap: 16px; padding: 16px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .contact-row:last-child { border-bottom: none; }
+    .contact-icon {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+      background: rgba(232,121,160,0.1); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 1.1rem;
+    }
+    .contact-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 2px; }
+    .contact-value { font-size: 0.9rem; color: var(--text); }
+
+    /* ── Contact Form ── */
+    .contact-form { display: flex; flex-direction: column; gap: 16px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group label { font-size: 0.72rem; color: var(--muted); letter-spacing: 1.5px; text-transform: uppercase; }
+    .form-group input,
+    .form-group textarea {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 16px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.88rem;
+      outline: none; resize: none; transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: rgba(232,121,160,0.4);
+      box-shadow: 0 0 0 3px rgba(232,121,160,0.08);
+    }
+    .form-group textarea { min-height: 110px; }
+    .form-submit {
+      padding: 13px 28px; border-radius: 30px; border: none;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; font-size: 0.85rem; font-family: 'DM Sans', sans-serif;
+      font-weight: 500; cursor: none !important;
+      transition: all 0.3s; box-shadow: 0 6px 24px rgba(232,121,160,0.3);
+      align-self: flex-start;
+    }
+    .form-submit:hover { transform: translateY(-2px); box-shadow: 0 12px 32px rgba(232,121,160,0.45); }
+    .form-success {
+      display: none; padding: 14px 20px; border-radius: 14px;
+      background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.25);
+      color: #4ade80; font-size: 0.85rem;
+    }
+
+    /* ─── Social links ─── */
+    .social-row { display: flex; gap: 12px; margin-top: 16px; }
+    .social-btn {
+      width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.03);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); transition: all 0.25s; text-decoration: none;
+      font-size: 1.1rem; cursor: none !important;
+    }
+    .social-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,121,160,0.08); transform: translateY(-2px); }
+
+    /* ────────────────────────────────────────────
+       NEW: DARK MODE TOGGLE
+    ──────────────────────────────────────────── */
+    #theme-toggle {
+      position: fixed; top: 20px; right: 24px; z-index: 200;
+      width: 46px; height: 26px; border-radius: 30px;
+      border: 1px solid var(--border); background: var(--surface2);
+      cursor: none !important; transition: all 0.3s;
+      display: flex; align-items: center; padding: 3px;
+    }
+    #theme-toggle .toggle-ball {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      transition: transform 0.3s; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    body.light-mode { --bg: #f5f4ff; --surface: #ede8ff; --surface2: #e0d9ff; --text: #1a1a30; --muted: #6b6a8a; --border: rgba(167,139,250,0.28); }
+    body.light-mode #theme-toggle .toggle-ball { transform: translateX(20px); }
+    body.light-mode .blob-1 { background: rgba(232,121,160,0.08); }
+    body.light-mode .blob-2 { background: rgba(167,139,250,0.08); }
+
+    /* ────────────────────────────────────────────
+       NEW: PROGRESS BAR (top)
+    ──────────────────────────────────────────── */
+    #read-progress {
+      position: fixed; top: 0; left: 80px; right: 0; height: 2px; z-index: 300;
+      background: rgba(255,255,255,0.06);
+    }
+    #read-progress-fill {
+      height: 100%; width: 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 0.1s linear;
+    }
+
+    /* ────────────────────────────────────────────
+       NEW: BACK TO TOP
+    ──────────────────────────────────────────── */
+    #back-top {
+      position: fixed; bottom: 28px; right: 28px; z-index: 200;
+      width: 44px; height: 44px; border-radius: 14px;
+      background: var(--surface2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); cursor: none !important;
+      opacity: 0; pointer-events: none; transition: all 0.3s;
+    }
+    #back-top.visible { opacity: 1; pointer-events: all; }
+    #back-top:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-3px); }
+    #back-top svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
+
+    /* ────────────────────────────────────────────
+       NEW: TOOLTIP (used on stat cards)
+    ──────────────────────────────────────────── */
+    [data-tip] { position: relative; }
+    [data-tip]:hover .tip-box { opacity: 1; transform: translateY(0); pointer-events: none; }
+    .tip-box {
+      position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) translateY(4px);
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 12px; font-size: 0.72rem;
+      color: var(--text); white-space: nowrap;
+      opacity: 0; transition: all 0.2s; z-index: 10;
+      pointer-events: none;
+    }
+    .tip-box::after {
+      content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+      border: 5px solid transparent; border-top-color: var(--border);
+    }
+
+
+
+    /* ────────────────────────────────────────────
+       NEW: SKILLS RADAR CHART (canvas)
+    ──────────────────────────────────────────── */
+    .radar-wrap {
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px; background: rgba(255,255,255,0.02);
+      border: 1px solid var(--border); border-radius: 24px;
+    }
+    #radarCanvas { max-width: 100%; }
+
+    /* ────────────────────────────────────────────
+       NEW: TESTIMONIAL / QUOTE ROTATOR
+    ──────────────────────────────────────────── */
+    .quote-box {
+      background: rgba(255,255,255,0.02); border: 1px solid var(--border);
+      border-radius: 24px; padding: 32px; position: relative; overflow: hidden;
+      grid-column: 1/-1;
+    }
+    .quote-box::before {
+      content: '"'; font-family: 'Cormorant Garamond', serif;
+      position: absolute; top: -10px; left: 16px;
+      font-size: 7rem; color: var(--accent); opacity: 0.12; line-height: 1;
+    }
+    .quote-text { font-size: 1rem; color: var(--muted); line-height: 1.75; font-style: italic; transition: opacity 0.4s; }
+    .quote-author { margin-top: 14px; font-size: 0.75rem; color: var(--accent2); letter-spacing: 1.5px; text-transform: uppercase; }
+    .quote-dots { display: flex; gap: 6px; margin-top: 16px; }
+    .qdot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); cursor: none !important; transition: all 0.2s; }
+    .qdot.active { background: var(--accent); width: 18px; border-radius: 4px; }
+
+    /* ────────────────────────────────────────────
+       Modal
+    ──────────────────────────────────────────── */
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 9000;
+      background: rgba(0,0,0,0.92); backdrop-filter: blur(16px);
+      justify-content: center; align-items: center;
+    }
+    .modal.open { display: flex; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    .modal-inner { position: relative; max-width: 90vw; max-height: 90vh; }
+    .modal img { max-width: 100%; max-height: 88vh; border-radius: 16px; border: 2px solid var(--border); display: block; }
+    .modal-close {
+      position: absolute; top: -16px; right: -16px;
+      width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem; cursor: none !important; transition: all 0.2s;
+    }
+    .modal-close:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* ─── Scroll reveal ─── */
+    .reveal { opacity: 0; transform: translateY(30px); transition: all 0.7s cubic-bezier(.22,1,.36,1); }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* ─── Scrollbar ─── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(232,121,160,0.3); border-radius: 4px; }
+
+    /* ─── Responsive ─── */
+    @media (max-width: 900px) {
+      #home.active { flex-direction: column; align-items: flex-start; padding-top: 50px; }
+      .about-grid { grid-template-columns: 1fr; }
+      .stat-row { grid-template-columns: 1fr 1fr; }
+      .contact-layout { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      section { padding: 40px 24px 60px; }
+      .stat-row { grid-template-columns: 1fr; }
+
+    }
+  </style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- Read Progress -->
+<div id="read-progress"><div id="read-progress-fill"></div></div>
+
+<!-- Theme Toggle -->
+<button id="theme-toggle" title="Toggle theme" onclick="toggleTheme()">
+  <div class="toggle-ball">🌙</div>
+</button>
+
+<!-- Back to Top -->
+<button id="back-top" onclick="scrollToTop()" title="Back to top">
+  <svg viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+</button>
+
+
+
+<!-- Particle Canvas -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Ambient -->
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">S</div>
+
+    <button class="nav-btn active" data-section="home" data-label="Home" onclick="showSection('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    </button>
+    <button class="nav-btn" data-section="about" data-label="About" onclick="showSection('about')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    </button>
+    <button class="nav-btn" data-section="academic" data-label="Academic" onclick="showSection('academic')">
+      <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+    </button>
+    <button class="nav-btn" data-section="achievements" data-label="Awards" onclick="showSection('achievements')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+    </button>
+    <button class="nav-btn" data-section="contact" data-label="Contact" onclick="showSection('contact')">
+      <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    </button>
+  </aside>
+
+  <main id="main-scroll">
+
+    <!-- ══ HOME ══ -->
+    <section id="home" class="active">
+      <div class="home-visual">
+        <div class="profile-frame">
+          <img src="images/its%20me.jpeg" class="profile-img" alt="Sakshi">
+        </div>
+        <div class="float-tag float-tag-1"><span class="dot dot-green"></span>Open to opportunities</div>
+        <div class="float-tag float-tag-2"><span class="dot dot-pink"></span>Engineering Student</div>
+      </div>
+
+      <div class="home-text">
+        <p class="greeting">Welcome to my portfolio</p>
+        <h1 class="home-name">Hello, I'm<br><span class="highlight">Sakshi</span></h1>
+        <div class="typewriter-wrap">
+          I'm a <span id="typewriter"></span>
+        </div>
+        <div class="home-pills">
+          <span class="pill">C++</span>
+          <span class="pill">Python</span>
+          <span class="pill">Git</span>
+          <span class="pill">VS Code</span>
+          <span class="pill">Problem Solving</span>
+          <span class="pill">IoT &amp; Robotics</span>
+        </div>
+        <div class="cta-row">
+          <button class="btn-primary" onclick="showSection('achievements')">View Achievements</button>
+          <button class="btn-outline" onclick="showSection('contact')">Get in touch</button>
+          <button class="btn-outline" onclick="downloadResume()">⬇ Resume</button>
+        </div>
+      </div>
+
+      <div class="scroll-hint">
+        <div class="chevrons"><span></span><span></span><span></span></div>
+        Scroll
+      </div>
+    </section>
+
+    <!-- ══ ABOUT ══ -->
+    <section id="about">
+      <div class="section-label">01 — Who I am</div>
+      <h2 class="section-title">About <em>Me</em></h2>
+
+      <div class="about-grid">
+        <div class="glass-card reveal">
+          <div class="card-icon">💻</div>
+          <div class="card-title">Skills & Tools</div>
+          <div class="skill-bar-row">
+            <div class="skill-label"><span>C++</span><span>80%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" data-w="80%"></div></div>
+          </div>
+          <div class="skill-bar-row">
+            <div class="skill-label"><span>Python</span><span>72%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" data-w="72%"></div></div>
+          </div>
+          <div class="skill-bar-row">
+            <div class="skill-label"><span>Git & VS Code</span><span>75%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" data-w="75%"></div></div>
+          </div>
+          <div class="skill-bar-row">
+            <div class="skill-label"><span>Problem Solving</span><span>85%</span></div>
+            <div class="skill-bar-bg"><div class="skill-bar-fill" data-w="85%"></div></div>
+          </div>
+        </div>
+
+        <!-- Radar chart -->
+        <div class="radar-wrap reveal">
+          <canvas id="radarCanvas" width="240" height="240"></canvas>
+        </div>
+
+        <div class="glass-card reveal">
+          <div class="card-icon">🎯</div>
+          <div class="card-title">Hobbies</div>
+          <div class="hobby-chips">
+            <span class="hobby-chip">🖥️ Coding</span>
+            <span class="hobby-chip">📚 Reading</span>
+            <span class="hobby-chip">🎵 Music</span>
+            <span class="hobby-chip">✈️ Travel</span>
+            <span class="hobby-chip">🎨 Design</span>
+            <span class="hobby-chip">🌐 Tech</span>
+          </div>
+        </div>
+
+        <div class="glass-card reveal">
+          <div class="card-icon">🌟</div>
+          <div class="card-title">Strengths</div>
+          <ul class="strength-list">
+            <li>Quick Learner — adapts fast to new technologies</li>
+            <li>Problem Solving — analytical and creative thinker</li>
+            <li>Teamwork — collaborative and reliable in teams</li>
+            <li>Curiosity — driven by learning and exploring new ideas</li>
+          </ul>
+        </div>
+
+        <div class="glass-card reveal">
+          <div class="card-icon">🚀</div>
+          <div class="card-title">About Me</div>
+          <p style="font-size:0.88rem;color:var(--muted);line-height:1.75;">
+            I'm an engineering student passionate about coding, innovation, and building technology that solves real problems. I enjoy working on challenging projects and continuously expanding my skills.
+          </p>
+        </div>
+
+        <!-- Journey Timeline -->
+        <div class="glass-card full-width reveal">
+          <div class="card-icon">🗺️</div>
+          <div class="card-title">My Journey</div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-year">2022</div>
+              <div class="tl-title">Completed 10th Grade — 91.2%</div>
+              <div class="tl-sub">Maharashtra State Board</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">2024</div>
+              <div class="tl-title">Completed 12th Grade — 84.3%</div>
+              <div class="tl-sub">Science stream · Maharashtra State Board</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">2024</div>
+              <div class="tl-title">CET Score — 95.1 Percentile</div>
+              <div class="tl-sub">Qualified for Engineering admission</div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-year">2024–Now</div>
+              <div class="tl-title">B.E. Engineering Student</div>
+              <div class="tl-sub">Working on robotics, IoT projects & competitive programming</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotating Quote -->
+        <div class="quote-box full-width reveal">
+          <div class="quote-text" id="quote-text"></div>
+          <div class="quote-author" id="quote-author"></div>
+          <div class="quote-dots" id="quote-dots"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ACADEMIC ══ -->
+    <section id="academic">
+      <div class="section-label">02 — Education</div>
+      <h2 class="section-title">Academic <em>Details</em></h2>
+
+      <div class="stat-row">
+        <div class="stat-card reveal" data-tip="Maharashtra State Board · 2022">
+          <div class="tip-box">Maharashtra State Board · 2022</div>
+          <div class="stat-num" data-target="91.2" data-suffix="%">91.2%</div>
+          <div class="stat-label">10th Grade</div>
+        </div>
+        <div class="stat-card reveal" data-tip="Science Stream · 2024">
+          <div class="tip-box">Science Stream · 2024</div>
+          <div class="stat-num" data-target="84.3" data-suffix="%">84.3%</div>
+          <div class="stat-label">12th Grade</div>
+        </div>
+        <div class="stat-card reveal" data-tip="Maharashtra CET Percentile">
+          <div class="tip-box">Maharashtra CET Percentile</div>
+          <div class="stat-num" data-target="95.1" data-suffix="">95.1</div>
+          <div class="stat-label">CET Score</div>
+        </div>
+      </div>
+
+      <div class="project-card reveal">
+        <div class="project-header">
+          <div class="project-num">01</div>
+          <div class="project-name">Automated Pothole Detection &amp; Filler Robot</div>
+        </div>
+        <p class="project-desc">
+          Developed a smart solution to detect potholes using sensors and intelligent data analysis. 
+          The robot autonomously identifies damaged road surfaces and fills them, improving road safety 
+          and supporting smart city development initiatives.
+        </p>
+        <div class="photo-grid">
+          <div class="photo-item" onclick="openModal('images/pothole.jpg')">
+            <img src="images/pothole.jpg" alt="Pothole detection">
+            <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+          </div>
+          <div class="photo-item" onclick="openModal('images/prototype.jpeg')">
+            <img src="images/prototype.jpeg" alt="Prototype">
+            <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ ACHIEVEMENTS ══ -->
+    <section id="achievements">
+      <div class="section-label">03 — Recognition</div>
+      <h2 class="section-title">Achievements &amp; <em>Certificates</em></h2>
+
+      <div class="achievement-hero reveal">
+        <div class="trophy-badge">🏆</div>
+        <div>
+          <p style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">Algoveda Club Coding Competition</p>
+          <div class="achievement-rank">Secured 3rd Rank</div>
+          <p style="font-size:0.85rem;color:var(--muted);">Demonstrated strong algorithmic thinking and competitive programming skills.</p>
+          <span class="rank-badge">🥉 Bronze — 3rd Place</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:20px;">
+        <div class="section-label" style="margin-bottom:16px;">Certificates Gallery</div>
+      </div>
+      <div class="certs-grid">
+        <div class="photo-item reveal" onclick="openModal('images/certificate1.jpg')">
+          <img src="images/certificate1.jpg" alt="Certificate 1">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/rank.jpeg')">
+          <img src="images/rank.jpeg" alt="Rank">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/certificate2.jpg')">
+          <img src="images/certificate2.jpg" alt="Certificate 2">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/certificate3.jpg')">
+          <img src="images/certificate3.jpg" alt="Certificate 3">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/certificate4.jpg')">
+          <img src="images/certificate4.jpg" alt="Certificate 4">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/certificate5.jpg')">
+          <img src="images/certificate5.jpg" alt="Certificate 5">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/codex.jpeg')">
+          <img src="images/codex.jpeg" alt="Codex">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/ai.jpeg')">
+          <img src="images/ai.jpeg" alt="AI">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/datathon.jpeg')">
+          <img src="images/datathon.jpeg" alt="Datathon">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/a1.png')">
+          <img src="images/a1.png" alt="A1">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/a2.png')">
+          <img src="images/a2.png" alt="A2">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/a3.png')">
+          <img src="images/a3.png" alt="A3">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+        <div class="photo-item reveal" onclick="openModal('images/a4.png')">
+          <img src="images/a4.png" alt="A4">
+          <div class="zoom-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ CONTACT ══ -->
+    <section id="contact">
+      <div class="section-label">04 — Say hello</div>
+      <h2 class="section-title">Get in <em>Touch</em></h2>
+
+      <div class="contact-layout">
+        <div>
+          <div class="contact-card reveal">
+            <div class="contact-row">
+              <div class="contact-icon">📧</div>
+              <div>
+                <div class="contact-label">Email</div>
+                <div class="contact-value">sakshinagoraokotkar01@gmail.com</div>
+              </div>
+            </div>
+            <div class="contact-row">
+              <div class="contact-icon">📍</div>
+              <div>
+                <div class="contact-label">Location</div>
+                <div class="contact-value">Maharashtra, India</div>
+              </div>
+            </div>
+            <div class="contact-row">
+              <div class="contact-icon">🎓</div>
+              <div>
+                <div class="contact-label">Status</div>
+                <div class="contact-value">Engineering Student — Open to opportunities</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="social-row reveal">
+            <a href="mailto:sakshinagoraokotkar01@gmail.com" class="social-btn" title="Email">✉️</a>
+            <a href="#" class="social-btn" title="LinkedIn">💼</a>
+            <a href="#" class="social-btn" title="GitHub">🐙</a>
+          </div>
+
+          <p style="font-size:0.82rem;color:var(--muted);margin-top:20px;line-height:1.7;">
+            Feel free to reach out for collaborations, internships, or just a friendly chat about tech! 🚀
+          </p>
+        </div>
+
+        <!-- Contact Form -->
+        <div class="contact-card reveal" style="margin-bottom:0;">
+          <div class="card-title" style="margin-bottom:20px;">Send a Message</div>
+          <div class="contact-form">
+            <div class="form-group">
+              <label>Your Name</label>
+              <input type="text" id="f-name" placeholder="e.g. Riya Sharma">
+            </div>
+            <div class="form-group">
+              <label>Email Address</label>
+              <input type="email" id="f-email" placeholder="you@example.com">
+            </div>
+            <div class="form-group">
+              <label>Message</label>
+              <textarea id="f-message" placeholder="Hi Sakshi, I'd love to connect about…"></textarea>
+            </div>
+            <button class="form-submit" onclick="submitForm()">Send Message ✦</button>
+            <div class="form-success" id="form-success">✅ Message sent! Sakshi will get back to you soon.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal" onclick="closeModal()">
+  <div class="modal-inner" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <img id="modal-img" src="" alt="Preview">
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════
+   CURSOR
+══════════════════════════════ */
+const dot = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function anim() {
+  rx += (mx - rx) * 0.16;
+  ry += (my - ry) * 0.16;
+  dot.style.left  = mx + 'px'; dot.style.top  = my + 'px';
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(anim);
+})();
+document.querySelectorAll('button, a, .photo-item, .nav-btn, .glass-card, .stat-card, .pill, .qdot').forEach(el => {
+  el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+  el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+});
+
+/* ══════════════════════════════
+   PARTICLES
+══════════════════════════════ */
+(function() {
+  const c = document.getElementById('particle-canvas');
+  const ctx = c.getContext('2d');
+  let W, H, particles = [];
+  function resize() { W = c.width = window.innerWidth; H = c.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+  class P {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random()*W; this.y = Math.random()*H;
+      this.r = Math.random()*1.5+0.3;
+      this.vx = (Math.random()-0.5)*0.3; this.vy = (Math.random()-0.5)*0.3;
+      this.a = Math.random();
+    }
+    update() {
+      this.x += this.vx; this.y += this.vy;
+      if (this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+    }
+    draw() {
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(232,121,160,${this.a*0.6})`; ctx.fill();
+    }
+  }
+  for (let i=0; i<80; i++) particles.push(new P());
+  function loop() {
+    ctx.clearRect(0,0,W,H);
+    particles.forEach(p => { p.update(); p.draw(); });
+    // connect close particles
+    for (let i=0; i<particles.length; i++) {
+      for (let j=i+1; j<particles.length; j++) {
+        const dx = particles[i].x-particles[j].x, dy = particles[i].y-particles[j].y;
+        const d = Math.sqrt(dx*dx+dy*dy);
+        if (d < 80) {
+          ctx.beginPath();
+          ctx.moveTo(particles[i].x, particles[i].y);
+          ctx.lineTo(particles[j].x, particles[j].y);
+          ctx.strokeStyle = `rgba(167,139,250,${(1-d/80)*0.12})`;
+          ctx.lineWidth = 0.5; ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ══════════════════════════════
+   NAVIGATION
+══════════════════════════════ */
+function showSection(id) {
+  document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelector(`[data-section="${id}"]`).classList.add('active');
+  window.scrollTo(0,0);
+  // trigger reveals in new section
+  setTimeout(triggerReveals, 100);
+  if (id === 'about') { setTimeout(animateBars, 200); setTimeout(drawRadar, 300); }
+  if (id === 'academic') setTimeout(countUp, 200);
+}
+
+/* ══════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════ */
+function triggerReveals() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        obs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal:not(.visible)').forEach(el => obs.observe(el));
+}
+window.addEventListener('load', triggerReveals);
+
+/* ══════════════════════════════
+   READ PROGRESS
+══════════════════════════════ */
+window.addEventListener('scroll', () => {
+  const s = document.documentElement;
+  const p = (s.scrollTop / (s.scrollHeight - s.clientHeight)) * 100;
+  document.getElementById('read-progress-fill').style.width = p + '%';
+  document.getElementById('back-top').classList.toggle('visible', s.scrollTop > 200);
+});
+
+/* ══════════════════════════════
+   TYPEWRITER
+══════════════════════════════ */
+const phrases = ['Aspiring Engineer 🛠️', 'C++ Developer 💻', 'Problem Solver 🧩', 'IoT Enthusiast 🤖', 'Lifelong Learner 📚'];
+let pi=0, ci=0, deleting=false;
+function typeLoop() {
+  const el = document.getElementById('typewriter');
+  const word = phrases[pi];
+  if (!deleting) {
+    el.textContent = word.slice(0, ++ci);
+    if (ci === word.length) { deleting=true; setTimeout(typeLoop, 1600); return; }
+  } else {
+    el.textContent = word.slice(0, --ci);
+    if (ci === 0) { deleting=false; pi=(pi+1)%phrases.length; }
+  }
+  setTimeout(typeLoop, deleting ? 48 : 88);
+}
+typeLoop();
+
+/* ══════════════════════════════
+   SKILL BARS (animate on view)
+══════════════════════════════ */
+function animateBars() {
+  document.querySelectorAll('.skill-bar-fill[data-w]').forEach(el => {
+    el.style.width = el.getAttribute('data-w');
+  });
+}
+
+/* ══════════════════════════════
+   RADAR CHART
+══════════════════════════════ */
+function drawRadar() {
+  const canvas = document.getElementById('radarCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const cx = 120, cy = 120, R = 90;
+  const labels = ['C++', 'Python', 'Problem\nSolving', 'Git', 'IoT'];
+  const vals   = [0.80, 0.72, 0.85, 0.75, 0.70];
+  const n = labels.length;
+  ctx.clearRect(0,0,240,240);
+
+  // grid
+  [0.25,0.5,0.75,1].forEach(frac => {
+    ctx.beginPath();
+    for (let i=0; i<n; i++) {
+      const a = (i/n)*Math.PI*2 - Math.PI/2;
+      const x = cx + frac*R*Math.cos(a), y = cy + frac*R*Math.sin(a);
+      i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = 'rgba(232,121,160,0.12)'; ctx.lineWidth = 1; ctx.stroke();
+  });
+
+  // spokes
+  for (let i=0; i<n; i++) {
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+R*Math.cos(a), cy+R*Math.sin(a));
+    ctx.strokeStyle='rgba(232,121,160,0.15)'; ctx.stroke();
+  }
+
+  // data
+  ctx.beginPath();
+  for (let i=0; i<n; i++) {
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const x = cx+vals[i]*R*Math.cos(a), y = cy+vals[i]*R*Math.sin(a);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle='rgba(232,121,160,0.18)'; ctx.fill();
+  ctx.strokeStyle='rgba(232,121,160,0.8)'; ctx.lineWidth=2; ctx.stroke();
+
+  // dots
+  for (let i=0; i<n; i++) {
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const x = cx+vals[i]*R*Math.cos(a), y = cy+vals[i]*R*Math.sin(a);
+    ctx.beginPath(); ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fillStyle='#e879a0'; ctx.fill();
+  }
+
+  // labels
+  ctx.font = '11px DM Sans'; ctx.fillStyle='rgba(240,238,255,0.7)'; ctx.textAlign='center';
+  for (let i=0; i<n; i++) {
+    const a = (i/n)*Math.PI*2 - Math.PI/2;
+    const x = cx+(R+18)*Math.cos(a), y = cy+(R+18)*Math.sin(a)+4;
+    ctx.fillText(labels[i].replace('\n',' '), x, y);
+  }
+}
+
+/* ══════════════════════════════
+   COUNT UP
+══════════════════════════════ */
+function countUp() {
+  document.querySelectorAll('.stat-num[data-target]').forEach(el => {
+    const target = parseFloat(el.dataset.target);
+    const suffix = el.dataset.suffix || '';
+    let start = 0, dur = 1400, t0 = null;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      const p = Math.min((ts-t0)/dur, 1);
+      const val = (p * target).toFixed(1);
+      el.textContent = val + suffix;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+/* ══════════════════════════════
+   QUOTE ROTATOR
+══════════════════════════════ */
+const quotes = [
+  { text: "The beautiful thing about learning is that nobody can take it away from you.", author: "B.B. King" },
+  { text: "Code is like humor. When you have to explain it, it's bad.", author: "Cory House" },
+  { text: "Innovation distinguishes between a leader and a follower.", author: "Steve Jobs" },
+  { text: "The only way to do great work is to love what you do.", author: "Steve Jobs" },
+];
+let qi = 0;
+function renderQuotes() {
+  const qt = document.getElementById('quote-text');
+  const qa = document.getElementById('quote-author');
+  const qd = document.getElementById('quote-dots');
+  if (!qt) return;
+  qt.style.opacity = 0;
+  setTimeout(() => {
+    qt.textContent = quotes[qi].text;
+    qa.textContent = '— ' + quotes[qi].author;
+    qt.style.opacity = 1;
+  }, 300);
+  qd.innerHTML = quotes.map((_, i) =>
+    `<span class="qdot ${i===qi?'active':''}" onclick="setQuote(${i})"></span>`
+  ).join('');
+}
+function setQuote(i) { qi=i; renderQuotes(); }
+renderQuotes();
+setInterval(() => { qi=(qi+1)%quotes.length; renderQuotes(); }, 5000);
+
+/* ══════════════════════════════
+   CONTACT FORM
+══════════════════════════════ */
+function submitForm() {
+  const name = document.getElementById('f-name').value.trim();
+  const email = document.getElementById('f-email').value.trim();
+  const msg = document.getElementById('f-message').value.trim();
+  if (!name || !email || !msg) { alert('Please fill in all fields!'); return; }
+  const s = document.getElementById('form-success');
+  s.style.display = 'block';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-email').value = '';
+  document.getElementById('f-message').value = '';
+  setTimeout(() => s.style.display='none', 4000);
+}
+
+/* ══════════════════════════════
+   THEME TOGGLE
+══════════════════════════════ */
+function toggleTheme() {
+  document.body.classList.toggle('light-mode');
+  const b = document.querySelector('#theme-toggle .toggle-ball');
+  b.textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+}
+
+
+
+/* ══════════════════════════════
+   BACK TO TOP
+══════════════════════════════ */
+function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+
+/* ══════════════════════════════
+   RESUME DOWNLOAD (placeholder)
+══════════════════════════════ */
+function downloadResume() {
+  alert('📄 Resume download coming soon! Contact me at sakshinagoraokotkar01@gmail.com');
+}
+
+/* ══════════════════════════════
+   MODAL
+══════════════════════════════ */
+function openModal(src) {
+  document.getElementById('modal-img').src = src;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
